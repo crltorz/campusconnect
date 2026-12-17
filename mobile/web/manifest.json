@@ -1,11 +1,11 @@
 {
-    "name": "campusconnect_mobile",
-    "short_name": "campusconnect_mobile",
+    "name": "CampusConnect",
+    "short_name": "CampusConnect",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "CampusConnect student and faculty portal.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

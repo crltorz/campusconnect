@@ -62,6 +62,14 @@ The app maps Railway's `DATABASE_URL` to Laravel's PostgreSQL connection. Railpa
 
 After the first successful API deployment, run `php artisan db:seed --force` once from the Railway service shell to create the initial admin. The `DatabaseSeeder` only creates that account in production, and only when `ADMIN_PASSWORD` is set. Demo student/faculty accounts are seeded only in local and testing environments. Do not run repeated demo seeds in production or copy `.env.example` values to Railway.
 
-Railway provides the Laravel API; it does not produce installable Android/iOS packages. For the Flutter client, build each app with the deployed API URL, for example `flutter build web --release --dart-define=API_BASE_URL=https://your-api-domain.up.railway.app/api/v1`, then host the web output separately or use the mobile platform build process. Allow the web app's HTTPS origin in API CORS settings if the browser reports cross-origin errors.
+Railway hosts the Laravel API and the Flutter web client as separate services; it does not produce installable Android/iOS packages.
+
+To deploy the web client from the same GitHub repository:
+
+1. Add a Railway service from the repository and set its root directory to `/mobile`. Railway uses `mobile/Dockerfile` to build the Flutter web app and serve it with Nginx on port `8080`.
+2. Generate a public domain targeting port `8080` and set the service health check path to `/health`.
+3. Add `CORS_ALLOWED_ORIGINS=https://<your-flutter-domain>` to the Laravel API service and redeploy it so browser requests from the Flutter app are allowed.
+
+The Dockerfile compiles the web app with the deployed API URL `https://campusconnect-oliveros-production.up.railway.app/api/v1`. If the API domain changes, update the Dockerfile's `API_BASE_URL` build argument and redeploy the web service. For local builds, pass `--dart-define=API_BASE_URL=https://your-api-domain.up.railway.app/api/v1`.
 
 Enable PostgreSQL backups in Railway before using the service with real student data. Review Railway's current pricing, storage, and retention options for your plan.
