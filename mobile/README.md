@@ -70,6 +70,6 @@ To deploy the web client from the same GitHub repository:
 2. Generate a public domain targeting port `8080` and set the service health check path to `/health`.
 3. Add `CORS_ALLOWED_ORIGINS=https://<your-flutter-domain>` to the Laravel API service and redeploy it so browser requests from the Flutter app are allowed.
 
-The Dockerfile compiles the web app with the deployed API URL `https://campusconnectts.up.railway.app/api/v1`. If the API domain changes, update the Dockerfile's `API_BASE_URL` build argument and redeploy the web service. For local builds, pass `--dart-define=API_BASE_URL=https://your-api-domain.up.railway.app/api/v1`.
+The Dockerfile compiles the web app with the deployed API URL `https://campusconnect-production-97080e10.up.railway.app/api/v1`. If the API domain changes, update the Dockerfile's `API_BASE_URL` build argument and redeploy the web service. For local builds, pass `--dart-define=API_BASE_URL=https://your-api-domain.up.railway.app/api/v1`.
 
 Enable PostgreSQL backups in Railway before using the service with real student data. Review Railway's current pricing, storage, and retention options for your plan.
