@@ -1,0 +1,495 @@
+{
+  "info": {
+    "_postman_id": "campusconnect-module-11-simulation",
+    "name": "CampusConnect Module 11 Simulation",
+    "description": "Run requests in order. Public registration always creates a student. The seeded admin can create faculty or another admin through POST /admin/users. Seeded accounts: admin@university.edu / admin@2025 and msantos@university.edu / faculty@2025. Start with php artisan serve and select the CampusConnect Local environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Register a new student",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Module 11 Student\",\n  \"email\": \"module11.{{$guid}}@campusconnect.test\",\n  \"password\": \"SecurePass123!\",\n  \"password_confirmation\": \"SecurePass123!\",\n  \"student_id\": \"M11-2026\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/auth/register",
+        "description": "Expected: 201 Created, student role, and Bearer token. Saves the generated email and student token for later requests."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Registration returns 201', function () { pm.response.to.have.status(201); });",
+              "const body = pm.response.json();",
+              "pm.test('New registration is a student and returns a Bearer token', function () {",
+              "  pm.expect(body.data.user.role).to.eql('student');",
+              "  pm.expect(body.data.token_type).to.eql('Bearer');",
+              "  pm.expect(body.data.user).not.to.have.property('password');",
+              "});",
+              "const submitted = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+              "pm.environment.set('registeredEmail', submitted.email);",
+              "pm.environment.set('studentToken', body.data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Reject duplicate registration email",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Duplicate Account\",\n  \"email\": \"{{registeredEmail}}\",\n  \"password\": \"SecurePass123!\",\n  \"password_confirmation\": \"SecurePass123!\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/auth/register",
+        "description": "Expected: 422 Unprocessable Entity with an email validation error; the existing account is not created again."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicate email is rejected with 422', function () { pm.response.to.have.status(422); });",
+              "pm.test('Response identifies the email validation error', function () {",
+              "  pm.expect(pm.response.json().errors).to.have.property('email');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Login as admin",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@university.edu\",\n  \"password\": \"admin@2025\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/auth/login",
+        "description": "Logs in using the admin account seeded by DatabaseSeeder and stores adminToken."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Admin login succeeds', function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test('Logged-in role is admin', function () { pm.expect(body.data.user.role).to.eql('admin'); });",
+              "pm.environment.set('adminToken', body.data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3a. Admin creates a faculty account",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Module 11 Faculty Account\",\n  \"email\": \"module11.faculty.{{$guid}}@campusconnect.test\",\n  \"password\": \"FacultyPass123!\",\n  \"password_confirmation\": \"FacultyPass123!\",\n  \"role\": \"faculty\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/admin/users",
+        "description": "Admin-only account creation. Expected: 201 with role faculty. Public registration cannot assign elevated roles."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Admin creates a faculty account', function () { pm.response.to.have.status(201); });",
+              "const body = pm.response.json();",
+              "pm.test('Created account has faculty role', function () { pm.expect(body.data.user.role).to.eql('faculty'); });",
+              "pm.environment.set('createdFacultyEmail', body.data.user.email);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3b. Admin creates another admin account",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Module 11 Additional Admin\",\n  \"email\": \"module11.admin.{{$guid}}@campusconnect.test\",\n  \"password\": \"AnotherAdmin123!\",\n  \"password_confirmation\": \"AnotherAdmin123!\",\n  \"role\": \"admin\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/admin/users",
+        "description": "Admin-only account creation. Expected: 201 with role admin."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Admin creates another admin account', function () { pm.response.to.have.status(201); });",
+              "const body = pm.response.json();",
+              "pm.test('Created account has admin role', function () { pm.expect(body.data.user.role).to.eql('admin'); });",
+              "pm.environment.set('createdAdminEmail', body.data.user.email);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3c. Login as the newly created admin",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{createdAdminEmail}}\",\n  \"password\": \"AnotherAdmin123!\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/auth/login",
+        "description": "Confirms the newly created admin account can log in. Stores createdAdminToken."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('New admin can log in', function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test('New login has admin role', function () { pm.expect(body.data.user.role).to.eql('admin'); });",
+              "pm.environment.set('createdAdminToken', body.data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Admin gets announcements",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/announcements",
+        "description": "Expected: 200 and the seeded announcement list."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Admin can read announcements', function () { pm.response.to.have.status(200); });"] }
+        }
+      ]
+    },
+    {
+      "name": "5. Admin creates an announcement",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Module 11 Admin Announcement {{$guid}}\",\n  \"body\": \"Created by the admin Postman simulation.\",\n  \"category\": \"Academic\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/announcements",
+        "description": "Expected: 201 Created. Only an admin may create, update, or delete announcements."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Admin can create an announcement', function () { pm.response.to.have.status(201); });"] }
+        }
+      ]
+    },
+    {
+      "name": "6. Login as faculty (staff)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"msantos@university.edu\",\n  \"password\": \"faculty@2025\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/auth/login",
+        "description": "Logs in using the seeded faculty/staff account and stores facultyToken."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Faculty login succeeds', function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test('Logged-in role is faculty', function () { pm.expect(body.data.user.role).to.eql('faculty'); });",
+              "pm.environment.set('facultyToken', body.data.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Faculty creates an event",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const startsAt = new Date(Date.now() + 86400000);",
+              "pm.environment.set('eventStartsAt', startsAt.toISOString());",
+              "pm.environment.set('eventEndsAt', new Date(startsAt.getTime() + 3600000).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Faculty can create an event', function () { pm.response.to.have.status(201); });",
+              "pm.environment.set('moduleEventId', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{facultyToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Module 11 Faculty Event {{$guid}}\",\n  \"description\": \"Created by faculty for the RSVP demonstration.\",\n  \"location\": \"Innovation Hall\",\n  \"starts_at\": \"{{eventStartsAt}}\",\n  \"ends_at\": \"{{eventEndsAt}}\",\n  \"capacity\": 50\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/events",
+        "description": "Expected: 201 Created. Saves the new event ID for the student RSVP request."
+      }
+    },
+    {
+      "name": "7a. Faculty can RSVP to an event",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{facultyToken}}" }
+        ],
+        "url": "{{baseUrl}}/events/{{moduleEventId}}/rsvp",
+        "description": "The Module 11 role matrix allows faculty to RSVP as well as students."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Faculty RSVP succeeds', function () { pm.response.to.have.status(201); });"] }
+        }
+      ]
+    },
+    {
+      "name": "7b. Admin cannot RSVP to an event",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/events/{{moduleEventId}}/rsvp",
+        "description": "Expected: 403 Forbidden. The Module 11 role matrix excludes admins from RSVP."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Admin RSVP is forbidden', function () { pm.response.to.have.status(403); });"] }
+        }
+      ]
+    },
+    {
+      "name": "8. New student reads announcements",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+        ],
+        "url": "{{baseUrl}}/announcements",
+        "description": "Expected: 200. Student tokens have announcements:read ability."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Student can read announcements', function () { pm.response.to.have.status(200); });"] }
+        }
+      ]
+    },
+    {
+      "name": "9. Student cannot create an announcement",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Student Write Attempt\",\n  \"body\": \"This should be forbidden.\",\n  \"category\": \"Academic\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/announcements",
+        "description": "Expected: 403 Forbidden. Role enforcement is done on the server."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Student announcement write is forbidden', function () { pm.response.to.have.status(403); });"] }
+        }
+      ]
+    },
+    {
+      "name": "10. Student cannot create an event",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Student Event Write Attempt\",\n  \"description\": \"This should be forbidden.\",\n  \"location\": \"Lecture Hall\",\n  \"starts_at\": \"{{eventStartsAt}}\",\n  \"ends_at\": \"{{eventEndsAt}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/events",
+        "description": "Expected: 403 Forbidden. Only faculty and admins can create events."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Student event write is forbidden', function () { pm.response.to.have.status(403); });"] }
+        }
+      ]
+    },
+    {
+      "name": "11. Student RSVPs to the faculty event",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+        ],
+        "url": "{{baseUrl}}/events/{{moduleEventId}}/rsvp",
+        "description": "Expected: 201 Created on the first run. The student role has events:rsvp ability."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Student RSVP succeeds', function () { pm.response.to.have.status(201); });"] }
+        }
+      ]
+    },
+    {
+      "name": "12. Admin logs out from all devices",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": "{{baseUrl}}/auth/logout-all",
+        "description": "Expected: 200. Revokes every token belonging to the admin account."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Admin logout-all succeeds', function () { pm.response.to.have.status(200); });"] }
+        }
+      ]
+    },
+    {
+      "name": "13. Student logs out",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+        ],
+        "url": "{{baseUrl}}/auth/logout",
+        "description": "Expected: 200. Revokes the new student's current token."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Student logout succeeds', function () { pm.response.to.have.status(200); });"] }
+        }
+      ]
+    },
+    {
+      "name": "14. Revoked student token is rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{studentToken}}" }
+        ],
+        "url": "{{baseUrl}}/auth/me",
+        "description": "Expected: 401 Unauthorized because the previous request revoked studentToken."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "type": "text/javascript", "exec": ["pm.test('Revoked token returns 401', function () { pm.response.to.have.status(401); });"] }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api/v1" }
+  ]
+}

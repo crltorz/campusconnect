@@ -1,0 +1,12 @@
+$kind: http-request
+description: "Expected: 200. Revokes every token belonging to the admin account."
+url: "{{baseUrl}}/auth/logout-all"
+method: POST
+headers:
+  Accept: application/json
+  Authorization: Bearer {{adminToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Admin logout-all succeeds', function () { pm.response.to.have.status(200); });
+    language: text/javascript
+order: 14000

@@ -1,0 +1,562 @@
+{
+  "info": {
+    "_postman_id": "campusconnect-modules-12-14-integration",
+    "name": "CampusConnect Modules 12-14 Integration",
+    "description": "Run in order after php artisan migrate --seed and php artisan serve. Covers the Module 12 REST API contracts and the auth endpoints used by the Modules 13-14 Flutter client. The seeded student, faculty, and admin accounts are used only for local development.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Health check",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Health returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Health response has version', function () { pm.expect(pm.response.json()).to.have.property('version'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "2. Login as seeded student",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"student@university.edu\",\"password\":\"password123\"}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Student login returns 200', function () { pm.response.to.have.status(200); });",
+            "const body = pm.response.json();",
+            "pm.test('Login returns a student and bearer token', function () { pm.expect(body.data.user.role).to.eql('student'); pm.expect(body.data.token_type).to.eql('Bearer'); pm.expect(body.data.token).to.be.a('string'); });",
+            "pm.test('Login response does not expose a password', function () { pm.expect(body.data.user).not.to.have.property('password'); });",
+            "pm.environment.set('studentToken', body.data.token);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "3. List announcements",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/announcements"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Announcements return 200', function () { pm.response.to.have.status(200); });",
+            "const body = pm.response.json();",
+            "pm.test('Announcements are an array with the five seeded records', function () { pm.expect(body.data).to.be.an('array').with.lengthOf.at.least(5); });",
+            "pm.test('Announcement includes author and client fields', function () { pm.expect(body.data[0]).to.have.property('user'); pm.expect(body.data[0]).to.have.property('is_pinned'); pm.expect(body.data[0]).to.have.property('priority'); });",
+            "pm.test('Public announcement data does not expose passwords', function () { pm.expect(pm.response.text()).not.to.include('password'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "4. Filter pinned academic announcements",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/announcements?category=Academic&pinned=true"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Announcement filters return 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Every result matches both filters', function () { pm.response.json().data.forEach(function (item) { pm.expect(item.category).to.eql('Academic'); pm.expect(item.is_pinned).to.eql(true); }); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "5. Student cannot write announcements",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "body": { "mode": "raw", "raw": "{\"title\":\"Forbidden\",\"body\":\"Student write attempt.\",\"category\":\"Academic\"}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/announcements"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Student announcement write is forbidden', function () { pm.response.to.have.status(403); });",
+            "pm.test('Forbidden response is not a success response', function () { pm.expect(pm.response.json().success).to.eql(false); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "6. Login as seeded admin",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"admin@university.edu\",\"password\":\"admin@2025\"}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Admin login returns 200', function () { pm.response.to.have.status(200); });",
+            "const body = pm.response.json();",
+            "pm.test('Admin login returns admin identity and token', function () { pm.expect(body.data.user.role).to.eql('admin'); pm.expect(body.data.token).to.be.a('string'); });",
+            "pm.environment.set('adminToken', body.data.token);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "7. Create announcement",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "body": { "mode": "raw", "raw": "{\"title\":\"Module 12 Postman Announcement {{$guid}}\",\"body\":\"Automated CRUD check.\",\"category\":\"Academic\",\"priority\":\"high\",\"is_pinned\":true}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/announcements"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Announcement create returns 201', function () { pm.response.to.have.status(201); });",
+            "const body = pm.response.json();",
+            "pm.test('Created announcement has the expected fields and author', function () { pm.expect(body.data).to.have.property('id'); pm.expect(body.data.title).to.include('Module 12'); pm.expect(body.data.user.role).to.eql('admin'); pm.expect(body.data.is_pinned).to.eql(true); });",
+            "pm.test('Create response does not expose password data', function () { pm.expect(pm.response.text()).not.to.include('password'); });",
+            "pm.environment.set('moduleAnnouncementId', body.data.id);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "8. Get created announcement",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/announcements/{{moduleAnnouncementId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Announcement detail returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Announcement detail returns the chained resource', function () { pm.expect(pm.response.json().data.id).to.eql(Number(pm.environment.get('moduleAnnouncementId'))); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "9. Update announcement",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "body": { "mode": "raw", "raw": "{\"title\":\"Updated Module 12 Announcement\"}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/announcements/{{moduleAnnouncementId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Announcement update returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Partial update changes only the requested title', function () { pm.expect(pm.response.json().data.title).to.eql('Updated Module 12 Announcement'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "10. Delete announcement",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/announcements/{{moduleAnnouncementId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Announcement delete returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Delete response is successful', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "11. Deleted announcement is not found",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/announcements/{{moduleAnnouncementId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Deleted announcement returns 404', function () { pm.response.to.have.status(404); });",
+            "pm.test('Not-found response is not successful', function () { pm.expect(pm.response.json().success).to.eql(false); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "12. Login as seeded faculty",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"msantos@university.edu\",\"password\":\"faculty@2025\"}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Faculty login returns 200', function () { pm.response.to.have.status(200); });",
+            "const body = pm.response.json();",
+            "pm.test('Faculty login returns faculty identity and token', function () { pm.expect(body.data.user.role).to.eql('faculty'); pm.expect(body.data.token).to.be.a('string'); });",
+            "pm.environment.set('facultyToken', body.data.token);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "13. List events and computed RSVP data",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/events"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Events return 200', function () { pm.response.to.have.status(200); });",
+            "const events = pm.response.json().data;",
+            "pm.test('Events response is an array', function () { pm.expect(events).to.be.an('array'); });",
+            "if (events.length) pm.test('Event includes organizer and RSVP state', function () { pm.expect(events[0]).to.have.property('organizer'); pm.expect(events[0]).to.have.property('rsvp_count'); pm.expect(events[0]).to.have.property('seats_available'); pm.expect(events[0]).to.have.property('is_full'); pm.expect(events[0]).to.have.property('is_rsvped'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "14. Faculty creates an event",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const eventDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);",
+              "pm.environment.set('eventDate', eventDate);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Faculty event create returns 201', function () { pm.response.to.have.status(201); });",
+              "const event = pm.response.json().data;",
+              "pm.test('Event has schedule, organizer, and computed capacity fields', function () { pm.expect(event.category).to.eql('Academic'); pm.expect(event.organizer.role).to.eql('faculty'); pm.expect(event.rsvp_count).to.eql(0); pm.expect(event.seats_available).to.eql(1); pm.expect(event.is_full).to.eql(false); });",
+              "pm.environment.set('moduleEventId', event.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{facultyToken}}" }],
+        "body": { "mode": "raw", "raw": "{\"title\":\"Module 12 RSVP Test {{$guid}}\",\"description\":\"Postman capacity and RSVP test.\",\"location\":\"Innovation Hall\",\"date\":\"{{eventDate}}\",\"time_start\":\"09:00:00\",\"time_end\":\"10:00:00\",\"category\":\"Academic\",\"capacity\":1,\"is_free\":true,\"registration_deadline\":\"{{eventDate}}\"}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/events"
+      }
+    },
+    {
+      "name": "15. Show the created event before RSVP",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/events/{{moduleEventId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Event detail returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Student has not RSVP-ed yet', function () { pm.expect(pm.response.json().data.is_rsvped).to.eql(false); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "16. Student RSVPs to event",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/events/{{moduleEventId}}/rsvp"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('First RSVP returns 201', function () { pm.response.to.have.status(201); });",
+            "pm.test('RSVP belongs to the event and is confirmed', function () { pm.expect(pm.response.json().data.event_id).to.eql(Number(pm.environment.get('moduleEventId'))); pm.expect(pm.response.json().data.status).to.eql('confirmed'); });",
+            "pm.test('RSVP response includes student identity and timestamp', function () { pm.expect(pm.response.json().data.user_name).to.be.a('string'); pm.expect(pm.response.json().data.rsvp_at).to.be.a('string'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "17. Duplicate RSVP is rejected",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/events/{{moduleEventId}}/rsvp"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Duplicate RSVP returns 409', function () { pm.response.to.have.status(409); });",
+            "pm.test('Duplicate RSVP returns a useful error', function () { pm.expect(pm.response.json().success).to.eql(false); pm.expect(pm.response.json().message).to.include('already RSVPed'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "18. Schedule is grouped into seven days",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/schedules"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Schedule returns 200', function () { pm.response.to.have.status(200); });",
+            "var scheduleData = pm.response.json().data;",
+            "pm.test('Schedule is isolated and grouped into seven weekdays', function () { pm.expect(scheduleData.student.id).to.be.a('number'); pm.expect(scheduleData.weekly_schedule).to.have.lengthOf(7); pm.expect(scheduleData.weekly_schedule[0].day).to.eql('Monday'); pm.expect(scheduleData.weekly_schedule[6].day).to.eql('Sunday'); });",
+            "pm.test('Schedule summary contains subjects, units, and semester', function () { pm.expect(scheduleData.summary).to.have.property('total_subjects'); pm.expect(scheduleData.summary).to.have.property('total_units'); pm.expect(scheduleData.summary).to.have.property('semester'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "19. List notifications and save an ID",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/notifications"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Unread notifications return 200', function () { pm.response.to.have.status(200); });",
+            "var notificationListData = pm.response.json().data;",
+            "pm.test('Notifications response contains unread count and list', function () { pm.expect(notificationListData.unread_count).to.be.a('number'); pm.expect(notificationListData.notifications).to.be.an('array'); });",
+            "pm.test('Notification records expose read state and type', function () { if (notificationListData.notifications.length) { pm.expect(notificationListData.notifications[0]).to.have.property('is_read'); pm.expect(notificationListData.notifications[0]).to.have.property('type'); } });",
+            "if (notificationListData.notifications.length) pm.environment.set('moduleNotificationId', notificationListData.notifications[0].id);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "20. Read own notification",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/notifications/{{moduleNotificationId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Notification detail returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Notification detail returns the requested notification', function () { pm.expect(pm.response.json().data.id).to.eql(Number(pm.environment.get('moduleNotificationId'))); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "21. Mark notification as read",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/notifications/{{moduleNotificationId}}/read"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Mark read returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Notification is read and has a timestamp', function () { pm.expect(pm.response.json().data.is_read).to.eql(true); pm.expect(pm.response.json().data.read_at).to.be.a('string'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "22. Admin cannot read another user's notification",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/notifications/{{moduleNotificationId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Cross-user notification read returns 404', function () { pm.response.to.have.status(404); });",
+            "pm.test('IDOR response does not reveal notification data', function () { pm.expect(pm.response.json().success).to.eql(false); pm.expect(pm.response.json()).not.to.have.property('data'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "23. Chatbot persists an exchange",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "body": { "mode": "raw", "raw": "{\"message\":\"When is enrollment?\",\"conversation_id\":\"module12-{{$guid}}\"}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/chatbot"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Chatbot response returns 200', function () { pm.response.to.have.status(200); });",
+            "var chatbotData = pm.response.json().data;",
+            "pm.test('Chatbot response contains conversation and bot reply', function () { pm.expect(chatbotData.conversation_id).to.be.a('string'); pm.expect(chatbotData.bot_response).to.include('Enrollment'); pm.expect(chatbotData.bot_name).to.eql('Campus'); });",
+            "pm.test('Chatbot response includes suggestions and provider metadata', function () { pm.expect(chatbotData.suggestions).to.be.an('array'); pm.expect(chatbotData.powered_by).to.be.a('string'); });",
+            "pm.environment.set('moduleConversationId', chatbotData.conversation_id);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "24. Read chatbot history",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/chatbot/history"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Chat history returns 200 and an array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data).to.be.an('array'); });",
+            "pm.test('History contains the persisted conversation', function () { pm.expect(pm.response.json().data.some(function (item) { return item.conversation_id === pm.environment.get('moduleConversationId'); })).to.eql(true); });",
+            "pm.test('History is limited to the latest fifty messages', function () { pm.expect(pm.response.json().data.length).to.be.at.most(50); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "25. Chatbot rejects an empty message",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "body": { "mode": "raw", "raw": "{\"message\":\"\"}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/chatbot"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Empty chatbot message returns 422', function () { pm.response.to.have.status(422); });",
+            "pm.test('Validation response identifies message', function () { pm.expect(pm.response.json().errors).to.have.property('message'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "26. Session restore profile endpoint",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/auth/me"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Current user endpoint returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Current user response is safe for profile cache', function () { pm.expect(pm.response.json().data).to.have.property('email'); pm.expect(pm.response.json().data).not.to.have.property('password'); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "27. Logout current device",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/auth/logout"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Logout returns 200', function () { pm.response.to.have.status(200); });",
+            "pm.test('Logout returns a success response', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "28. Logged-out token is rejected",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+        "url": "{{baseUrl}}/auth/me"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Revoked token returns 401', function () { pm.response.to.have.status(401); });",
+            "pm.test('Unauthorized response does not contain user data', function () { pm.expect(pm.response.json()).not.to.have.property('data'); });"
+          ]
+        }
+      }]
+    }
+  ]
+}

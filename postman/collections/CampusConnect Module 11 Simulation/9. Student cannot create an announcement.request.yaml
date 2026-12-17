@@ -1,0 +1,21 @@
+$kind: http-request
+description: "Expected: 403 Forbidden. Role enforcement is done on the server."
+url: "{{baseUrl}}/announcements"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Authorization: Bearer {{studentToken}}
+body:
+  type: json
+  content: |-
+    {
+      "title": "Student Write Attempt",
+      "body": "This should be forbidden.",
+      "category": "Academic"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Student announcement write is forbidden', function () { pm.response.to.have.status(403); });
+    language: text/javascript
+order: 11000

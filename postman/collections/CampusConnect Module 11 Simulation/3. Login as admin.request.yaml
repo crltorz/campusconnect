@@ -1,0 +1,23 @@
+$kind: http-request
+description: Logs in using the admin account seeded by DatabaseSeeder and stores adminToken.
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "admin@university.edu",
+      "password": "admin@2025"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Admin login succeeds', function () { pm.response.to.have.status(200); });
+      const body = pm.response.json();
+      pm.test('Logged-in role is admin', function () { pm.expect(body.data.user.role).to.eql('admin'); });
+      pm.environment.set('adminToken', body.data.token);
+    language: text/javascript
+order: 3000

@@ -1,0 +1,12 @@
+$kind: http-request
+description: The Module 11 role matrix allows faculty to RSVP as well as students.
+url: "{{baseUrl}}/events/{{moduleEventId}}/rsvp"
+method: POST
+headers:
+  Accept: application/json
+  Authorization: Bearer {{facultyToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Faculty RSVP succeeds', function () { pm.response.to.have.status(201); });
+    language: text/javascript
+order: 8000

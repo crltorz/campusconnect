@@ -1,0 +1,32 @@
+$kind: http-request
+description: "Expected: 201 Created, student role, and Bearer token. Saves the generated email and student token for later requests."
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Module 11 Student",
+      "email": "module11.{{$guid}}@campusconnect.test",
+      "password": "SecurePass123!",
+      "password_confirmation": "SecurePass123!",
+      "student_id": "M11-2026"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Registration returns 201', function () { pm.response.to.have.status(201); });
+      const body = pm.response.json();
+      pm.test('New registration is a student and returns a Bearer token', function () {
+        pm.expect(body.data.user.role).to.eql('student');
+        pm.expect(body.data.token_type).to.eql('Bearer');
+        pm.expect(body.data.user).not.to.have.property('password');
+      });
+      const submitted = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));
+      pm.environment.set('registeredEmail', submitted.email);
+      pm.environment.set('studentToken', body.data.token);
+    language: text/javascript
+order: 1000

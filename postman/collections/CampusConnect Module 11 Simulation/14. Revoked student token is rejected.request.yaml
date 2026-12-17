@@ -1,0 +1,12 @@
+$kind: http-request
+description: "Expected: 401 Unauthorized because the previous request revoked studentToken."
+url: "{{baseUrl}}/auth/me"
+method: GET
+headers:
+  Accept: application/json
+  Authorization: Bearer {{studentToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Revoked token returns 401', function () { pm.response.to.have.status(401); });
+    language: text/javascript
+order: 16000

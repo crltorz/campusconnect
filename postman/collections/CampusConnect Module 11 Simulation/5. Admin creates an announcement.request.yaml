@@ -1,0 +1,21 @@
+$kind: http-request
+description: "Expected: 201 Created. Only an admin may create, update, or delete announcements."
+url: "{{baseUrl}}/announcements"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Authorization: Bearer {{adminToken}}
+body:
+  type: json
+  content: |-
+    {
+      "title": "Module 11 Admin Announcement {{$guid}}",
+      "body": "Created by the admin Postman simulation.",
+      "category": "Academic"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Admin can create an announcement', function () { pm.response.to.have.status(201); });
+    language: text/javascript
+order: 5000

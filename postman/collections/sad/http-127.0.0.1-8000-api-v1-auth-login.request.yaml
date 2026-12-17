@@ -1,0 +1,15 @@
+$kind: http-request
+name: http://127.0.0.1:8000/api/v1/auth/login
+description: ""
+url: http://127.0.0.1:8000/api/v1/auth/login
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"email\": \"admin@university.edu\",\r
+
+    \    \"password\": \"admin@2025\"\r
+
+    }"
+order: 3478616753096155

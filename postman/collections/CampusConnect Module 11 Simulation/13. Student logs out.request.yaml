@@ -1,0 +1,12 @@
+$kind: http-request
+description: "Expected: 200. Revokes the new student's current token."
+url: "{{baseUrl}}/auth/logout"
+method: POST
+headers:
+  Accept: application/json
+  Authorization: Bearer {{studentToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Student logout succeeds', function () { pm.response.to.have.status(200); });
+    language: text/javascript
+order: 15000

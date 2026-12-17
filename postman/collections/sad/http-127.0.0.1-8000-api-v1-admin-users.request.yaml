@@ -1,0 +1,25 @@
+$kind: http-request
+name: http://127.0.0.1:8000/api/v1/admin/users
+description: ""
+url: http://127.0.0.1:8000/api/v1/admin/users
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"admin 2\",\r
+
+    \  \"email\": \"admin2@university.edu\",\r
+
+    \  \"password\": \"admin@2025\",\r
+
+    \  \"password_confirmation\": \"admin@2025\",\r
+
+    \  \"role\" : \"admin\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: 10|ctpfmIc9ltit9iKpDHjRqV1k6xmabE3ydBjimIkw9cef7f80
+order: 1793234642704

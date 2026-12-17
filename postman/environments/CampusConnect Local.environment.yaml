@@ -1,0 +1,18 @@
+name: CampusConnect Local
+values:
+  - key: baseUrl
+    value: 'http://127.0.0.1:8000/api/v1'
+  - key: registeredEmail
+    value: ''
+  - key: studentToken
+    value: ''
+  - key: adminToken
+    value: ''
+  - key: facultyToken
+    value: ''
+  - key: moduleEventId
+    value: ''
+  - key: eventStartsAt
+    value: ''
+  - key: eventEndsAt
+    value: ''

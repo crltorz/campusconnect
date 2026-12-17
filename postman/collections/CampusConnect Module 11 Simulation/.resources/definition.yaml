@@ -1,0 +1,4 @@
+$kind: collection
+description: "Run requests in order. Public registration always creates a student. Admin and faculty accounts are seeded: admin@university.edu / admin@2025 and msantos@university.edu / faculty@2025. Start with php artisan serve and select the CampusConnect Local environment."
+variables:
+  baseUrl: http://127.0.0.1:8000/api/v1

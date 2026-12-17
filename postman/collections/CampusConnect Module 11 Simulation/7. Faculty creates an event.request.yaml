@@ -1,0 +1,32 @@
+$kind: http-request
+description: "Expected: 201 Created. Saves the new event ID for the student RSVP request."
+url: "{{baseUrl}}/events"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Authorization: Bearer {{facultyToken}}
+body:
+  type: json
+  content: |-
+    {
+      "title": "Module 11 Faculty Event {{$guid}}",
+      "description": "Created by faculty for the RSVP demonstration.",
+      "location": "Innovation Hall",
+      "starts_at": "{{eventStartsAt}}",
+      "ends_at": "{{eventEndsAt}}",
+      "capacity": 50
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const startsAt = new Date(Date.now() + 86400000);
+      pm.environment.set('eventStartsAt', startsAt.toISOString());
+      pm.environment.set('eventEndsAt', new Date(startsAt.getTime() + 3600000).toISOString());
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Faculty can create an event', function () { pm.response.to.have.status(201); });
+      pm.environment.set('moduleEventId', pm.response.json().data.id);
+    language: text/javascript
+order: 7000

@@ -1,0 +1,12 @@
+$kind: http-request
+description: "Expected: 200. Student tokens have announcements:read ability."
+url: "{{baseUrl}}/announcements"
+method: GET
+headers:
+  Accept: application/json
+  Authorization: Bearer {{studentToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Student can read announcements', function () { pm.response.to.have.status(200); });
+    language: text/javascript
+order: 10000

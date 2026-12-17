@@ -1,0 +1,23 @@
+$kind: http-request
+description: Logs in using the seeded faculty/staff account and stores facultyToken.
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "msantos@university.edu",
+      "password": "faculty@2025"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Faculty login succeeds', function () { pm.response.to.have.status(200); });
+      const body = pm.response.json();
+      pm.test('Logged-in role is faculty', function () { pm.expect(body.data.user.role).to.eql('faculty'); });
+      pm.environment.set('facultyToken', body.data.token);
+    language: text/javascript
+order: 6000

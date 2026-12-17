@@ -21,6 +21,24 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## CampusConnect API
+
+The versioned API is available under `/api/v1`. Protected endpoints use a Sanctum bearer token returned by `POST /api/v1/auth/login` or `POST /api/v1/auth/register`.
+
+- Authentication: `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PUT /auth/profile`, `POST /auth/logout`
+- Announcements and events: collection/detail endpoints, with role-protected writes and event RSVP at `POST /events/{id}/rsvp`
+- Schedules: `GET /schedules` returns seven ordered day groups for the authenticated user; `?day=Monday` filters the classes
+- Notifications: `GET /notifications` returns `unread_count` and the filtered `notifications`; use `PATCH /notifications/{id}/read` to mark one as read
+- Chatbot: `POST /chatbot` persists an exchange and `GET /chatbot/history` returns the authenticated user's history
+
+The older `/chatbot/messages` endpoints remain available for compatibility. For local setup, set a private `ADMIN_PASSWORD` in `.env` before running `php artisan migrate --seed`; demo student/faculty accounts are seeded only in local and testing environments. Run `php artisan test` to run the API test suite.
+
+The Flutter client for Modules 13–15 is in [`mobile/`](./mobile/); see its [run and configuration instructions](./mobile/README.md). Administrators can manage student accounts from **My Profile → Manage students**. The API exposes student CRUD at `/api/v1/admin/students`; run `php artisan migrate` to add the optional course and year-level fields.
+
+For Railway deployment, follow the production setup in [`mobile/README.md`](./mobile/README.md#railway-deployment). It covers PostgreSQL, the runtime variables, migrations, and initial admin creation.
+
+For the Module 12 API workflow, import [`CampusConnect Modules 12-14 Integration.postman_collection.json`](./postman/collections/CampusConnect%20Modules%2012-14%20Integration.postman_collection.json) and select the `CampusConnect Local` environment. Run the collection in order; it chains login tokens and resource IDs and includes 60+ response assertions.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.

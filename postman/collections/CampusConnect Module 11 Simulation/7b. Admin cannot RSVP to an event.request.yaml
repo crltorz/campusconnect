@@ -1,0 +1,12 @@
+$kind: http-request
+description: "Expected: 403 Forbidden. The Module 11 role matrix excludes admins from RSVP."
+url: "{{baseUrl}}/events/{{moduleEventId}}/rsvp"
+method: POST
+headers:
+  Accept: application/json
+  Authorization: Bearer {{adminToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Admin RSVP is forbidden', function () { pm.response.to.have.status(403); });
+    language: text/javascript
+order: 9000
