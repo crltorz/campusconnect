@@ -20,7 +20,7 @@ RUN flutter pub get
 
 COPY . .
 
-ARG API_BASE_URL=https://campusconnect-oliveros-production.up.railway.app/api/v1
+ARG API_BASE_URL=https://campusconnectts.up.railway.app/api/v1
 RUN flutter build web --release --dart-define=API_BASE_URL="${API_BASE_URL}"
 
 FROM nginx:alpine
