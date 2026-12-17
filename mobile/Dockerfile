@@ -11,6 +11,8 @@ RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/sta
 
 ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:${PATH}"
 
+RUN git config --global --add safe.directory /opt/flutter
+
 WORKDIR /app
 
 COPY pubspec.yaml pubspec.lock ./
