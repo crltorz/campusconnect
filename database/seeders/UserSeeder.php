@@ -21,7 +21,7 @@ class UserSeeder extends Seeder
         User::firstOrCreate(
             ['email' => config('app.admin_email')],
             [
-                'name' => 'Admin User',
+                'name' => 'CampusConnect Admin',
                 'password' => Hash::make($adminPassword),
                 'role' => 'admin',
             ]

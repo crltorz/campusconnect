@@ -21,15 +21,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $adminPassword = config('app.admin_password');
-        if (filled($adminPassword)) {
-            User::firstOrCreate(
-                ['email' => config('app.admin_email')],
-                ['name' => 'CampusConnect Admin', 'password' => Hash::make($adminPassword), 'role' => 'admin']
-            );
-        }
+        $this->call(UserSeeder::class);
 
         if (! app()->environment(['local', 'testing'])) {
+            $this->call([
+                AnnouncementSeeder::class,
+                EventSeeder::class,
+                ScheduleSeeder::class,
+                NotificationSeeder::class,
+                ChatbotMessageSeeder::class,
+            ]);
+
             return;
         }
 

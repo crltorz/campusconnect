@@ -2,48 +2,30 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Schedule;
 use App\Models\User;
+use Illuminate\Database\Seeder;
 
 class ScheduleSeeder extends Seeder
 {
     public function run(): void
     {
-        $user = User::where('email', 'admin@university.edu')->first();
-        if (!$user) return;
+        $user = User::where('email', config('app.admin_email'))->first();
+        if (! $user) {
+            return;
+        }
 
-        // Mobile Computing on Monday
-        Schedule::create([
-            'user_id' => $user->id,
-            'course_code' => 'CS 411',
-            'subject_name' => 'Mobile Computing',
-            'room' => 'Lab 2',
-            'day' => 'Monday',
-            'start_time' => '10:00:00',
-            'end_time' => '11:30:00',
-        ]);
+        $schedules = [
+            ['subject_code' => 'CS 411', 'subject_name' => 'Mobile Computing', 'day' => 'Monday', 'time_start' => '10:00:00', 'time_end' => '11:30:00', 'room' => 'Lab 2'],
+            ['subject_code' => 'CS 411', 'subject_name' => 'Mobile Computing', 'day' => 'Wednesday', 'time_start' => '10:00:00', 'time_end' => '11:30:00', 'room' => 'Lab 2'],
+            ['subject_code' => 'CS 499', 'subject_name' => 'Capstone Project', 'day' => 'Tuesday', 'time_start' => '13:00:00', 'time_end' => '15:00:00', 'room' => 'Consultation Room B'],
+        ];
 
-        // Mobile Computing on Wednesday
-        Schedule::create([
-            'user_id' => $user->id,
-            'course_code' => 'CS 411',
-            'subject_name' => 'Mobile Computing',
-            'room' => 'Lab 2',
-            'day' => 'Wednesday',
-            'start_time' => '10:00:00',
-            'end_time' => '11:30:00',
-        ]);
-
-        // Capstone on Tuesday
-        Schedule::create([
-            'user_id' => $user->id,
-            'course_code' => 'CS 499',
-            'subject_name' => 'Capstone Project',
-            'room' => 'Consultation Room B',
-            'day' => 'Tuesday',
-            'start_time' => '13:00:00',
-            'end_time' => '15:00:00',
-        ]);
+        foreach ($schedules as $schedule) {
+            Schedule::updateOrCreate(
+                ['user_id' => $user->id, 'subject_code' => $schedule['subject_code'], 'day' => $schedule['day']],
+                $schedule + ['semester' => '1st', 'school_year' => '2025-2026', 'units' => 3]
+            );
+        }
     }
 }
